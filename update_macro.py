@@ -94,7 +94,7 @@ def quarters_display(today):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--rebuild", action="store_true")
-    ap.add_argument("--asof"); ap.add_argument("--offline", action="store_true"); a = ap.parse_args(argv)
+    ap.add_argument("--only", help="쉼표로 구분한 지표 id만 처리 (예: wti)"); ap.add_argument("--asof"); ap.add_argument("--offline", action="store_true"); a = ap.parse_args(argv)
     load_env()
     today = dt.date.fromisoformat(a.asof) if a.asof else dt.date.today()
     H = json.load(open(HIST, encoding="utf-8"))
@@ -111,6 +111,7 @@ def main(argv=None):
             asof = today.isoformat() if current else qe.isoformat()
             for ind in H["indicators"]:
                 i = ind["id"]; c = H["cells"][i].get(qq, {})
+                if a.only and i not in a.only.split(","): continue
                 if not a.rebuild and c and "v" in c and not c.get("provisional") and not current: continue
                 if c.get("status") == "corrected" and not a.rebuild and not c.get("provisional"): continue
                 try:
