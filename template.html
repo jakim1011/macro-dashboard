@@ -54,7 +54,7 @@ let prev=null;Q.forEach(q=>{const c=D.cells[ind.id][q];const ys=q[5]=="1"?" ys":
 if(!c||c.v==null){h+=`<td class="empty${ys}">${q>CQ||ind.id.endsWith("gdp")?"":"–"}</td>`;return}
 let cls=(c.provisional?"cur":"")+ys;if(mode&&prev!=null&&c.v!=prev)cls+=c.v>prev?" up":" dn";prev=c.v;
 const tip=[`${q.slice(0,4)} ${q[5]}/4${c.asof?" · 기준일 "+c.asof:""}`,ind.source];
-if(c.orig!=null)tip.push("원표 값: "+F[ind.fmt](c.orig));if(c.note)tip.push(c.note);
+if(c.note)tip.push(c.note);
 h+=`<td class="${cls}" data-tip="${esc(tip.join("\n"))}">${F[ind.fmt](c.v)}</td>`});
 h+="</tr>"});$("#t").innerHTML=h+"</tbody>";chart()}
 function chart(){const ind=D.indicators.find(i=>i.id==sel);$("#ct").textContent=ind.name+" — "+ind.source;

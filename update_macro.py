@@ -76,6 +76,26 @@ def calc(ind, y, q, asof):
         r = dict(SRC["fred"]("A191RL1A225NBEA", f"{y}-01-01", f"{y}-12-31")); return r.get(f"{y}-01-01")
     return None   # krgdp 등은 overrides.csv
 
+# 칸 메모에는 "현재 값의 기준"만 표시한다
+BASIS = dict(
+    fed="FRED DFEDTARU (연방기금금리 목표 상단)",
+    cpi="발표일 시점 최초 발표치 기준 전년동월비 (ALFRED, CPILFENS)",
+    pce="발표일 시점 최초 발표치 기준 전년동월비 (ALFRED, PCEPILFE)",
+    bok="한국은행 기준금리 (ECOS)",
+    fx="한국은행 ECOS 원/달러 매매기준율의 분기 평균 (분기 시작~기준일 최신 공시분)",
+    wti="NYMEX WTI 근월물 선물 정산가 (야후 CL=F 종가)",
+    gold="COMEX 금 근월물 선물 정산가 (야후 GC=F 종가)",
+    spx="S&P 500 종가 (야후 ^GSPC)",
+    kospi="KOSPI 종가 (야후 ^KS11)",
+    us10y="미국 10년물 국채 수익률 종가 (FRED DGS10)",
+    usgdp="BEA 연간 실질 GDP 성장률 (FRED A191RL1A225NBEA)",
+)
+NOTE_FIX = {
+    ("bok", "2026Q2"): "2026.7·8월 인상 전, 2분기말 기준금리 2.50%",
+    ("usgdp", "2022Q4"): "BEA 현재 개정치 기준 (2023~25년과 동일 기준)",
+    ("krgdp", "2023Q4"): "한국은행 발표 기준 (2024.1 속보·2024.3 잠정 모두 1.4%)",
+}
+
 def quarters_until(today):
     out, y, q = [], 2022, 1
     cq = (today.month - 1)//3 + 1
@@ -119,12 +139,18 @@ def main(argv=None):
                 except Exception as ex:
                     log.append(f"WARN {i} {qq}: {ex}"); continue
                 if v is None: continue
-                c = dict(c); c["v"] = v; c["asof"] = asof; c.pop("note", None)   # 자동 재계산되면 초기값용 옛 메모 제거
+                c = dict(c); c["v"] = v; c["asof"] = asof; c.pop("note", None)
                 if current: c["provisional"] = True
                 else: c.pop("provisional", None)
-                if c.get("status") == "check": c.pop("note", None); c.pop("status", None)
-                if c.get("status") == "corrected": c.pop("status"); c["note"] = "자동 재계산값으로 대체됨"
+                if c.get("status") in ("check", "corrected"): c.pop("status", None)
+                c.pop("orig", None)
+                if i in BASIS: c["note"] = BASIS[i]
                 H["cells"][i][qq] = c
+    for i, cs in H["cells"].items():          # 원표 값(orig) 제거, 옛 메모는 기준 설명으로 교체
+        for q, c in cs.items():
+            c.pop("orig", None)
+            if "원표" in c.get("note", "") or c.get("note") == "자동 재계산값으로 대체됨": c["note"] = NOTE_FIX.get((i, q)) or BASIS.get(i, "")
+            if c.get("status") == "corrected": c.pop("status")
     if os.path.exists(OVR):
         for r in csv.DictReader(open(OVR, encoding="utf-8-sig")):
             if r["indicator"] in H["cells"] and r["value"].strip():
