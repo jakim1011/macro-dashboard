@@ -42,7 +42,9 @@ def ecos(stat, item, start, end):
 def yahoo(ticker, start, end):
     import yfinance as yf
     df = yf.Ticker(ticker).history(start=start, end=(dt.date.fromisoformat(end) + dt.timedelta(days=1)).isoformat(), auto_adjust=False)
-    return [(i.strftime("%Y-%m-%d"), float(c)) for i, c in df["Close"].dropna().items()]
+    rows = [(i.strftime("%Y-%m-%d"), float(c)) for i, c in df["Close"].dropna().items()]
+    print(f"[yahoo] {ticker} 최근 {rows[-3:]}")   # 데이터 누락 진단용 (Actions 로그에서 확인)
+    return rows
 
 SRC = dict(fred=fred, ecos=ecos, yahoo=yahoo)   # 테스트에서 교체 가능
 
@@ -70,6 +72,17 @@ def calc(ind, y, q, asof):
     if ind == "bok":  return last_le(SRC["ecos"]("722Y001", "0101000", b, asof), asof)
     if ind == "fx":
         r = [v for d, v in SRC["ecos"]("731Y001", "0000001", s, asof)]; return round(sum(r)/len(r), 2) if r else None
+    if ind == "kospi":
+        yr = SRC["yahoo"]("^KS11", b, asof)
+        try: er = SRC["ecos"]("802Y001", "0001000", b, asof)   # 한국은행 ECOS 코스피 일별 종가
+        except Exception as ex: print("[ecos] 코스피 조회 실패:", ex); er = []
+        yd = dict(yr)
+        common = [d for d, v in er if d in yd]
+        if er and common and all(abs(v / yd[d] - 1) < 0.005 for d, v in er if d in yd):
+            yd.update(dict(er))          # 같은 날짜는 공식 종가(ECOS) 우선, 야후에 없는 날짜는 보충
+        elif er and not common:
+            yd.update({d: v for d, v in er if d > max(yd or [""])})   # 겹치는 날이 없으면 야후보다 최신 날짜만 보충
+        return last_le(sorted(yd.items()), asof)
     t = dict(wti="CL=F", gold="GC=F", spx="^GSPC", kospi="^KS11")
     if ind in t:      return last_le(SRC["yahoo"](t[ind], b, asof), asof)
     if ind == "usgdp" and q == 4:
