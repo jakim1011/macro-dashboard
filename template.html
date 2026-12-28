@@ -42,7 +42,7 @@ const D=window.MACRO,Q=D.quarters,$=s=>document.querySelector(s);let mode=1,sel=
 const F={pct2:v=>v.toFixed(2)+"%",pct1:v=>v.toFixed(1)+"%",num2:v=>v.toLocaleString("ko",{minimumFractionDigits:2,maximumFractionDigits:2}),
 usd2:v=>"$"+v.toFixed(2),usd1:v=>"$"+v.toLocaleString("en",{minimumFractionDigits:1,maximumFractionDigits:1})};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-$("#meta").textContent=`기준일 ${D.asof||""} · 최종 업데이트 ${D.updated||"-"} · 현재 분기는 진행 중 값(이탤릭)이며 분기가 끝나면 확정됩니다.`;
+$("#meta").textContent=`기준일 ${D.asof||""} · 최종 업데이트 ${D.updated||"-"} (한국시간) · 현재 분기는 진행 중 값(이탤릭)이며 분기가 끝나면 확정됩니다.`;
 function hdr(){const ys=[...new Set(Q.map(q=>q.slice(0,4)))];
 let r1="<tr><th rowspan=2 class=corner>주요 거시지표</th>",r2="<tr>";
 ys.forEach(y=>{const n=Q.filter(q=>q.startsWith(y)).length;r1+=`<th colspan=${n} class="ys">${y}</th>`});

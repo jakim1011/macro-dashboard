@@ -118,7 +118,7 @@ def main(argv=None):
                 except Exception as ex:
                     log.append(f"WARN {i} {qq}: {ex}"); continue
                 if v is None: continue
-                c = dict(c); c["v"] = v; c["asof"] = asof
+                c = dict(c); c["v"] = v; c["asof"] = asof; c.pop("note", None)   # 자동 재계산되면 초기값용 옛 메모 제거
                 if current: c["provisional"] = True
                 else: c.pop("provisional", None)
                 if c.get("status") == "check": c.pop("note", None); c.pop("status", None)
@@ -131,7 +131,7 @@ def main(argv=None):
                 c.update(v=float(r["value"]), note="수동입력: " + r.get("note", ""), status="manual")
                 if (r.get("provisional") or "").strip() == "1": c["provisional"] = True
                 else: c.pop("provisional", None)
-    H["updated"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M"); H["asof"] = today.isoformat()
+    H["updated"] = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")  # 한국시간(KST); H["asof"] = today.isoformat()
     json.dump(H, open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     html = open(TPL, encoding="utf-8").read().replace("/*DATA*/null", json.dumps(H, ensure_ascii=False).replace("</", "<\\/"))
