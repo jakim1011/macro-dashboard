@@ -2,7 +2,15 @@ name: update-dashboard
 on:
   schedule:
     - cron: "30 22 * * 0-4"   # 평일(월~금) 한국시간 07:30
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "실행 방식 (평소에는 normal)"
+        type: choice
+        default: normal
+        options:
+          - normal
+          - wti_rebuild
 permissions:
   contents: write
 jobs:
@@ -13,7 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install yfinance
-      - run: python update_macro.py
+      - run: |
+          if [ "${{ github.event.inputs.mode }}" = "wti_rebuild" ]; then
+            python update_macro.py --rebuild --only wti
+          else
+            python update_macro.py
+          fi
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
